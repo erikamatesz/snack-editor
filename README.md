@@ -1,39 +1,51 @@
 # 🍪 Snack
 
-Editor de **Markdown** e **JSON** que roda no navegador, com visualização ao vivo.
+Editor de **Markdown**, **JSON** e **texto** (.txt) que roda no navegador, com visualização ao vivo.
 
-## 🔒 100% local
+## 🔒 Seus arquivos ficam com você
 
-O Snack **não tem servidor, conta nem banco de dados online**. É um site estático: o Vercel (ou qualquer hospedagem) só entrega os arquivos do app. Tudo o que você escreve é salvo **localmente, no seu dispositivo**:
+O Snack funciona sem conta e sem servidor. Nada do que você escreve sai do seu computador. O Vercel (ou qualquer hospedagem) só entrega os arquivos do app.
+
+Você pode guardar seus arquivos de dois jeitos:
 
 | Onde | Como funciona |
 | --- | --- |
-| **Neste navegador** (padrão) | Os arquivos ficam no armazenamento do próprio navegador, só naquele computador. Somem se você limpar os dados de navegação do site. |
-| **Numa pasta do computador** (Chrome/Edge) | Em **⋯ → Abrir pasta do computador**, o Snack lê e grava `.md` e `.json` direto no disco. |
+| **No navegador** (é o padrão) | Fica tudo guardado dentro do navegador. Se você limpar os dados do navegador, os arquivos são apagados. |
+| **Numa pasta do computador** (Chrome e Edge) | Clique em **⋯ → Usar uma pasta do computador**. Você pode criar a pasta **snack-editor-offline** (escolhendo onde ela fica, por exemplo em Documentos) ou abrir uma pasta que já tem. O Snack mostra os arquivos `.md`, `.json` e `.txt` dela e salva tudo lá. |
 
-O `vercel.json` define a política de segurança `connect-src 'none'`. Com ela, o navegador **bloqueia qualquer requisição de rede** feita pelo app, então nenhum conteúdo pode ser enviado para fora.
+Sobre a pasta do computador:
 
-Use **⋯ → Baixar tudo (.zip)** de vez em quando como cópia de segurança.
+- **Sincroniza sozinho.** Se você criar, mudar ou apagar arquivos na pasta por fora do Snack, ele atualiza em poucos segundos.
+- **Pode levar seus arquivos junto.** Ao escolher a pasta, dá para copiar para ela os arquivos que estavam no navegador. Nada que já existe na pasta é substituído.
+- **Lembra da pasta.** Na próxima visita, o Snack reabre a mesma pasta. O navegador pode pedir permissão de novo.
+- **Só funciona no Chrome e no Edge**, no computador. Nos outros navegadores, os arquivos ficam no navegador.
+
+O `vercel.json` traz uma regra de segurança (`connect-src 'none'`) que **proíbe o app de enviar dados pela internet**. Mesmo que alguém mude o código, o navegador bloqueia o envio.
+
+De vez em quando, use **⋯ → Baixar tudo (.zip)** para guardar uma cópia.
 
 ## Recursos
 
-- Interface em **português (Brasil)** e **inglês**. Na primeira visita, segue o idioma do navegador; troque pelo botão de idioma (🌐) no topo.
+- Interface em **português (Brasil)** e **inglês**. Na primeira visita, segue o idioma do navegador. Para trocar, use o botão de idioma no topo.
 - Três modos de visualização: só código, dividido e só visualização (`Alt+1/2/3`).
-- 10 temas (5 claros e 5 escuros: Biscoito, Papel, Menta, Lavanda, Areia, Chocolate, Grafite, Meia-noite, Floresta e Ameixa) ou "Automático", que segue o sistema.
-- Auto-save enquanto você digita, e `Ctrl+S` para salvar na hora.
+- **21 temas**, claros e escuros, ou "Automático", que segue o sistema. O ícone da aba muda junto com o tema.
+  - Claros: Biscoito, Papel, Menta, Lavanda, Areia, Solarized Claro, Gruvbox Claro e Catppuccin Latte.
+  - Escuros: Chocolate, Grafite, Meia-noite, Floresta, Ameixa, Solarized Escuro, Dracula, Nord, Gruvbox Escuro, Monokai, One Dark, Catppuccin Mocha e Tokyo Night.
+- Salva sozinho enquanto você digita. `Ctrl+S` salva na hora.
 - Pastas: criar, renomear, mover (arrastando ou por "Mover para…"), duplicar e excluir.
 - Baixar o arquivo atual, uma pasta ou tudo em `.zip`. Importar arquivos arrastando para a janela.
-- **Markdown → PDF** pelo botão PDF (`Ctrl+P`, depois "Salvar como PDF").
+- **Salvar em PDF** arquivos Markdown e de texto, pelo botão PDF (`Ctrl+P`, depois "Salvar como PDF").
 - Markdown com tabelas, listas de tarefas clicáveis e realce de código.
-- JSON com árvore recolhível, validação ao vivo e botões Formatar/Minificar.
+- JSON com árvore que abre e fecha, aviso de erro na hora e botões Formatar e Minificar.
+- Texto simples (.txt) com visualização limpa.
 
 ## Estrutura
 
 ```
 index.html            página do app
 assets/app.js         lógica do editor
-assets/i18n.js        textos da interface em pt-BR e en (e o conteúdo de exemplo)
-assets/styles.css     estilos (inclui os de impressão/PDF)
+assets/i18n.js        textos da interface em pt-BR e en, e os arquivos de exemplo
+assets/styles.css     estilos, temas e impressão em PDF
 assets/vendor/        marked, DOMPurify, highlight.js e JSZip (versões fixas, servidas localmente)
 vercel.json           cabeçalhos de segurança e cache
 ```
@@ -42,7 +54,7 @@ Não há dependências para instalar nem etapa de build.
 
 ## Traduções
 
-Todos os textos ficam em `assets/i18n.js`. Para incluir outro idioma, copie o bloco `en` de `I18N` e de `SEED`, traduza, e adicione o idioma à lista `LANGS`.
+Todos os textos ficam em `assets/i18n.js`. Para incluir outro idioma, copie o bloco `en` de `I18N` e de `SEED`, traduza e adicione o idioma à lista `LANGS`.
 
 ## Rodar localmente
 

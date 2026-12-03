@@ -8,7 +8,7 @@ const LANGS = [
 
 const I18N = {
   pt: {
-    'meta.description': 'Editor de Markdown e JSON que salva tudo localmente, no seu dispositivo. Sem servidor, sem conta, sem banco de dados.',
+    'meta.description': 'Editor de Markdown, JSON e texto que salva tudo no seu computador. Sem servidor, sem conta, sem banco de dados.',
     'sidebar.toggle': 'Mostrar/ocultar arquivos',
     'sidebar.label': 'Arquivos',
     'view.group': 'Modo de visualização',
@@ -29,11 +29,11 @@ const I18N = {
     'empty.md': 'Novo Markdown', 'empty.json': 'Novo JSON', 'import': 'Importar…',
     'status.local': '100% local: nada é enviado para a internet',
     'cancel': 'Cancelar',
-    'info.title': 'Seus arquivos ficam só com você',
-    'info.p1': 'O Snack <b>não tem servidor, conta nem banco de dados online</b>. Tudo o que você escreve é salvo <b>localmente, no seu dispositivo</b>, e nunca é enviado para a internet.',
-    'info.browser': '<b>Neste navegador</b> (padrão)<br><span class="muted">Os arquivos ficam guardados no próprio navegador, só neste computador. Não aparecem em outro navegador ou aparelho, e somem se você limpar os dados de navegação do site.</span>',
-    'info.disk': '<b>Numa pasta do seu computador</b> (Chrome e Edge)<br><span class="muted">Em ⋯ → Abrir pasta do computador, o Snack lê e grava os arquivos .md e .json direto no disco, como um editor comum.</span>',
-    'info.tip': 'Dica: use <b>⋯ → Baixar tudo (.zip)</b> de vez em quando para ter uma cópia de segurança.',
+    'info.title': 'Seus arquivos ficam com você',
+    'info.p1': 'O Snack funciona sem conta e sem servidor. <b>Nada do que você escreve sai do seu computador.</b> Você pode guardar seus arquivos de dois jeitos:',
+    'info.browser': '<b>No navegador</b> (é o padrão)<br><span class="muted">Fica tudo guardado dentro deste navegador. Atenção: se você limpar os dados do navegador, os arquivos são apagados.</span>',
+    'info.disk': '<b>Numa pasta do computador</b> (Chrome e Edge)<br><span class="muted">Você escolhe uma pasta, como a snack-editor-offline. O Snack mostra os arquivos dela e salva tudo lá.</span>',
+    'info.tip': 'Dica: de vez em quando, use <b>⋯ → Baixar tudo (.zip)</b> para guardar uma cópia.',
     'info.ok': 'Entendi',
 
     'err.emptyName': 'Digite um nome.',
@@ -45,7 +45,7 @@ const I18N = {
     'err.save': 'Falha ao salvar: {msg}',
     'err.open': 'Não foi possível abrir: {msg}',
     'err.libs': 'As bibliotecas de visualização não carregaram.',
-    'err.ext': 'Use a extensão .md ou .json.',
+    'err.ext': 'Use a extensão .md, .json ou .txt.',
     'err.moveInto': 'Não dá para mover uma pasta para dentro dela mesma.',
     'err.zipLib': 'A biblioteca de ZIP não carregou.',
     'err.jsonInvalid': 'JSON inválido: {msg}',
@@ -71,24 +71,44 @@ const I18N = {
     'del.file': 'Excluir o arquivo “{name}”? Isso não pode ser desfeito.',
     'copySuffix': ' (cópia)',
     'zip.none': 'Não há arquivos para baixar.',
-    'import.skipped': '{n} arquivo(s) ignorado(s): o Snack só abre .md e .json.',
+    'import.skipped': '{n} arquivo(s) ignorado(s). O Snack abre só .md, .json e .txt.',
     'fs.editing': 'Editando a pasta “{name}” do computador.',
-    'banner.folder': 'Pasta do computador:', 'banner.reopen': 'Reabrir', 'banner.forget': 'Esquecer',
+    'banner.folder': 'Você usava a pasta', 'banner.reopen': 'Reabrir', 'banner.forget': 'Esquecer',
     'menu.newFileHere': 'Novo arquivo aqui', 'menu.newFolderHere': 'Nova pasta aqui', 'menu.moveTo': 'Mover para…',
     'menu.downloadFolder': 'Baixar pasta (.zip)', 'menu.open': 'Abrir', 'menu.duplicate': 'Duplicar',
     'menu.importFiles': 'Importar arquivos…', 'menu.downloadAll': 'Baixar tudo (.zip)',
     'menu.reloadFolder': 'Recarregar pasta', 'menu.openOther': 'Abrir outra pasta…',
-    'menu.backBrowser': 'Voltar ao workspace do navegador', 'menu.openDisk': 'Abrir pasta do computador…',
+    'menu.backBrowser': 'Voltar a salvar no navegador', 'menu.openDisk': 'Abrir pasta do computador…',
     'menu.diskUnsupported': 'Pasta do computador (só Chrome/Edge)',
     'theme.auto': 'Automático', 'theme.autoLong': 'Automático (segue o sistema)',
     'theme.light': 'Claros', 'theme.dark': 'Escuros',
     'theme.label': 'Tema: {name}', 'theme.choose': 'Escolher tema (atual: {name})',
     'theme.biscoito': 'Biscoito', 'theme.papel': 'Papel', 'theme.menta': 'Menta', 'theme.lavanda': 'Lavanda', 'theme.areia': 'Areia',
     'theme.chocolate': 'Chocolate', 'theme.grafite': 'Grafite', 'theme.meia-noite': 'Meia-noite', 'theme.floresta': 'Floresta', 'theme.ameixa': 'Ameixa',
+    'info.useFolder': 'Usar uma pasta',
+    'kind.md': 'Markdown', 'kind.json': 'JSON', 'kind.txt': 'Texto',
+    'folder.title': 'Usar uma pasta do computador',
+    'folder.intro': 'O Snack pode trabalhar direto numa pasta do seu computador. Os arquivos .md, .json e .txt dessa pasta aparecem aqui, e tudo o que você escrever aqui é salvo lá. Se você mudar algo na pasta, o Snack atualiza sozinho.',
+    'folder.create': 'Criar a pasta snack-editor-offline',
+    'folder.createHint': 'Escolha onde ela vai ficar, por exemplo em Documentos. O Snack cria a pasta lá.',
+    'folder.open': 'Abrir uma pasta que já existe',
+    'folder.openHint': 'Escolha qualquer pasta com arquivos .md, .json ou .txt.',
+    'folder.copy': ['Levar junto o arquivo que está no navegador ({n})', 'Levar junto os arquivos que estão no navegador ({n})'],
+    'folder.note': 'Da próxima vez, o Snack lembra da pasta. O navegador pode pedir permissão de novo.',
+    'folder.unsupported': 'Este navegador não deixa abrir pastas do computador. Para usar essa opção, abra o Snack no Chrome ou no Edge, num computador.',
+    'folder.copied': ['{n} arquivo foi copiado para a pasta.', '{n} arquivos foram copiados para a pasta.'],
+    'folder.permission': 'O navegador não deu permissão para usar a pasta.',
+    'folder.lost': 'Não foi possível acessar a pasta. Escolha a pasta de novo para continuar.',
+    'sync.removed': 'Este arquivo foi apagado ou mudou de lugar na pasta.',
+    'sync.done': 'Pasta sincronizada.',
+    'menu.useFolder': 'Usar uma pasta do computador…', 'menu.changeFolder': 'Trocar de pasta…', 'menu.syncNow': 'Sincronizar agora',
+    'theme.solarized-light': 'Solarized Claro', 'theme.gruvbox-light': 'Gruvbox Claro', 'theme.catppuccin-latte': 'Catppuccin Latte',
+    'theme.solarized-dark': 'Solarized Escuro', 'theme.dracula': 'Dracula', 'theme.nord': 'Nord', 'theme.gruvbox-dark': 'Gruvbox Escuro',
+    'theme.monokai': 'Monokai', 'theme.one-dark': 'One Dark', 'theme.catppuccin-mocha': 'Catppuccin Mocha', 'theme.tokyo-night': 'Tokyo Night',
   },
 
   en: {
-    'meta.description': 'A Markdown and JSON editor that saves everything locally, on your device. No server, no account, no database.',
+    'meta.description': 'A Markdown, JSON and text editor that saves everything on your computer. No server, no account, no database.',
     'sidebar.toggle': 'Show/hide files',
     'sidebar.label': 'Files',
     'view.group': 'View mode',
@@ -110,10 +130,10 @@ const I18N = {
     'status.local': '100% local: nothing is sent to the internet',
     'cancel': 'Cancel',
     'info.title': 'Your files stay with you',
-    'info.p1': 'Snack has <b>no server, no account and no online database</b>. Everything you write is saved <b>locally, on your device</b>, and is never sent to the internet.',
-    'info.browser': '<b>In this browser</b> (default)<br><span class="muted">Files are kept in the browser itself, on this computer only. They don’t show up in other browsers or devices, and they are erased if you clear this site’s browsing data.</span>',
-    'info.disk': '<b>In a folder on your computer</b> (Chrome and Edge)<br><span class="muted">With ⋯ → Open a folder on your computer, Snack reads and writes .md and .json files directly on disk, like a regular editor.</span>',
-    'info.tip': 'Tip: use <b>⋯ → Download all (.zip)</b> now and then to keep a backup.',
+    'info.p1': 'Snack works without an account or a server. <b>Nothing you write ever leaves your computer.</b> You can keep your files in two ways:',
+    'info.browser': '<b>In the browser</b> (the default)<br><span class="muted">Everything is kept inside this browser. Careful: if you clear your browser data, the files are deleted.</span>',
+    'info.disk': '<b>In a folder on your computer</b> (Chrome and Edge)<br><span class="muted">You pick a folder, like snack-editor-offline. Snack shows the files in it and saves everything there.</span>',
+    'info.tip': 'Tip: now and then, use <b>⋯ → Download all (.zip)</b> to keep a copy.',
     'info.ok': 'Got it',
 
     'err.emptyName': 'Enter a name.',
@@ -125,7 +145,7 @@ const I18N = {
     'err.save': 'Couldn’t save: {msg}',
     'err.open': 'Couldn’t open: {msg}',
     'err.libs': 'The preview libraries failed to load.',
-    'err.ext': 'Use the .md or .json extension.',
+    'err.ext': 'Use the .md, .json or .txt extension.',
     'err.moveInto': 'A folder can’t be moved into itself.',
     'err.zipLib': 'The ZIP library failed to load.',
     'err.jsonInvalid': 'Invalid JSON: {msg}',
@@ -151,20 +171,40 @@ const I18N = {
     'del.file': 'Delete the file “{name}”? This can’t be undone.',
     'copySuffix': ' (copy)',
     'zip.none': 'There are no files to download.',
-    'import.skipped': '{n} file(s) skipped: Snack only opens .md and .json.',
+    'import.skipped': '{n} file(s) skipped. Snack only opens .md, .json and .txt.',
     'fs.editing': 'Editing the “{name}” folder on your computer.',
-    'banner.folder': 'Computer folder:', 'banner.reopen': 'Reopen', 'banner.forget': 'Forget',
+    'banner.folder': 'You were using the folder', 'banner.reopen': 'Reopen', 'banner.forget': 'Forget',
     'menu.newFileHere': 'New file here', 'menu.newFolderHere': 'New folder here', 'menu.moveTo': 'Move to…',
     'menu.downloadFolder': 'Download folder (.zip)', 'menu.open': 'Open', 'menu.duplicate': 'Duplicate',
     'menu.importFiles': 'Import files…', 'menu.downloadAll': 'Download all (.zip)',
     'menu.reloadFolder': 'Reload folder', 'menu.openOther': 'Open another folder…',
-    'menu.backBrowser': 'Back to the browser workspace', 'menu.openDisk': 'Open a folder on your computer…',
+    'menu.backBrowser': 'Go back to saving in the browser', 'menu.openDisk': 'Open a folder on your computer…',
     'menu.diskUnsupported': 'Computer folder (Chrome/Edge only)',
     'theme.auto': 'Automatic', 'theme.autoLong': 'Automatic (follows system)',
     'theme.light': 'Light', 'theme.dark': 'Dark',
     'theme.label': 'Theme: {name}', 'theme.choose': 'Choose theme (current: {name})',
     'theme.biscoito': 'Biscuit', 'theme.papel': 'Paper', 'theme.menta': 'Mint', 'theme.lavanda': 'Lavender', 'theme.areia': 'Sand',
     'theme.chocolate': 'Chocolate', 'theme.grafite': 'Graphite', 'theme.meia-noite': 'Midnight', 'theme.floresta': 'Forest', 'theme.ameixa': 'Plum',
+    'info.useFolder': 'Use a folder',
+    'kind.md': 'Markdown', 'kind.json': 'JSON', 'kind.txt': 'Text',
+    'folder.title': 'Use a folder on your computer',
+    'folder.intro': 'Snack can work right inside a folder on your computer. The .md, .json and .txt files in that folder show up here, and everything you write here is saved there. If you change something in the folder, Snack updates on its own.',
+    'folder.create': 'Create the snack-editor-offline folder',
+    'folder.createHint': 'Choose where it should go, for example Documents. Snack creates the folder there.',
+    'folder.open': 'Open a folder you already have',
+    'folder.openHint': 'Choose any folder with .md, .json or .txt files.',
+    'folder.copy': ['Bring along the file that is in the browser ({n})', 'Bring along the files that are in the browser ({n})'],
+    'folder.note': 'Next time, Snack remembers the folder. The browser may ask for permission again.',
+    'folder.unsupported': 'This browser can’t open folders on your computer. To use this option, open Snack in Chrome or Edge on a computer.',
+    'folder.copied': ['{n} file was copied to the folder.', '{n} files were copied to the folder.'],
+    'folder.permission': 'The browser didn’t give permission to use the folder.',
+    'folder.lost': 'Couldn’t reach the folder. Choose the folder again to continue.',
+    'sync.removed': 'This file was deleted or moved in the folder.',
+    'sync.done': 'Folder synced.',
+    'menu.useFolder': 'Use a folder on your computer…', 'menu.changeFolder': 'Change folder…', 'menu.syncNow': 'Sync now',
+    'theme.solarized-light': 'Solarized Light', 'theme.gruvbox-light': 'Gruvbox Light', 'theme.catppuccin-latte': 'Catppuccin Latte',
+    'theme.solarized-dark': 'Solarized Dark', 'theme.dracula': 'Dracula', 'theme.nord': 'Nord', 'theme.gruvbox-dark': 'Gruvbox Dark',
+    'theme.monokai': 'Monokai', 'theme.one-dark': 'One Dark', 'theme.catppuccin-mocha': 'Catppuccin Mocha', 'theme.tokyo-night': 'Tokyo Night',
   },
 };
 
@@ -200,16 +240,16 @@ const SEED = {
     welcomeName: 'Bem-vindo.md', examples: 'Exemplos', notesName: 'notas.md', configName: 'config.json',
     welcome: `# Bem-vindo ao Snack 🍪
 
-Um editor leve para **Markdown** e **JSON**, com visualização ao vivo.
+Um editor leve para **Markdown**, **JSON** e **texto** (.txt), com visualização ao vivo.
 
 ## O básico
 
 - Crie arquivos e pastas pela barra lateral (botões no topo dela ou clique com o botão direito).
-- **Arraste** arquivos e pastas para reorganizar. Também dá para arrastar arquivos \`.md\` e \`.json\` do seu computador para dentro.
+- **Arraste** arquivos e pastas para reorganizar. Também dá para arrastar arquivos \`.md\`, \`.json\` e \`.txt\` do seu computador para cá.
 - Tudo é salvo **automaticamente** enquanto você digita.
 - Alterne entre **Código**, **Dividido** e **Visualizar** no topo.
 - Escolha o **tema** e o **idioma** nos botões do canto superior direito.
-- Em arquivos Markdown, o botão **PDF** abre a impressão — escolha *Salvar como PDF*.
+- Para salvar em PDF, use o botão **PDF** e escolha *Salvar como PDF*.
 
 ## Atalhos
 
@@ -217,29 +257,29 @@ Um editor leve para **Markdown** e **JSON**, com visualização ao vivo.
 | --- | --- |
 | Salvar agora | <kbd>Ctrl</kbd> + <kbd>S</kbd> |
 | Baixar arquivo | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> |
-| Exportar PDF (Markdown) | <kbd>Ctrl</kbd> + <kbd>P</kbd> |
+| Salvar em PDF | <kbd>Ctrl</kbd> + <kbd>P</kbd> |
 | Código / Dividido / Visualizar | <kbd>Alt</kbd> + <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> |
 | Negrito / Itálico | <kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>I</kbd> |
 | Formatar JSON | <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> |
 | Quebra de linha | <kbd>Alt</kbd> + <kbd>Z</kbd> |
 
-## Seus arquivos ficam só com você 🔒
+## Seus arquivos ficam com você 🔒
 
-O Snack **não tem servidor, conta nem banco de dados online**. Tudo é salvo
-**localmente, no seu dispositivo**, e nunca é enviado para a internet.
+O Snack funciona sem conta e sem servidor. Nada do que você escreve sai do seu computador.
 
-- **Neste navegador** (padrão): os arquivos ficam guardados no próprio navegador, só neste computador.
-  Se você limpar os dados de navegação do site, eles somem.
-- **Numa pasta do computador** (Chrome/Edge): em **⋯ → Abrir pasta do computador**, o Snack
-  lê e grava os arquivos \`.md\` e \`.json\` direto no disco.
+- **No navegador** (é o padrão): fica tudo guardado dentro deste navegador.
+  Se você limpar os dados do navegador, os arquivos são apagados.
+- **Numa pasta do computador** (Chrome e Edge): clique em **⋯ → Usar uma pasta do computador**.
+  Você pode criar a pasta **snack-editor-offline** ou escolher uma que já tem.
+  O Snack mostra os arquivos dela e salva tudo lá. Se algo mudar na pasta, ele atualiza sozinho.
 
-> Dica: use **⋯ → Baixar tudo (.zip)** de vez em quando como cópia de segurança.
+> Dica: de vez em quando, use **⋯ → Baixar tudo (.zip)** para guardar uma cópia.
 
 ## Lista de tarefas
 
 - [x] Abrir o Snack
 - [ ] Criar a primeira nota
-- [ ] Clicar numa caixinha da visualização — ela marca no texto também
+- [ ] Clicar numa caixinha da visualização. Ela marca no texto também!
 
 \`\`\`js
 const snack = { tipo: "cookie", crocante: true };
@@ -276,16 +316,16 @@ console.log(\`Hora do \${snack.tipo}!\`);
     welcomeName: 'Welcome.md', examples: 'Examples', notesName: 'notes.md', configName: 'config.json',
     welcome: `# Welcome to Snack 🍪
 
-A lightweight editor for **Markdown** and **JSON**, with a live preview.
+A lightweight editor for **Markdown**, **JSON** and plain **text** (.txt), with a live preview.
 
 ## The basics
 
 - Create files and folders from the sidebar (the buttons at its top, or right-click).
-- **Drag** files and folders to reorganize them. You can also drag \`.md\` and \`.json\` files in from your computer.
+- **Drag** files and folders to reorganize them. You can also drag \`.md\`, \`.json\` and \`.txt\` files in from your computer.
 - Everything is saved **automatically** as you type.
 - Switch between **Code**, **Split** and **Preview** at the top.
 - Pick a **theme** and a **language** with the buttons in the top-right corner.
-- In Markdown files, the **PDF** button opens the print dialog — choose *Save as PDF*.
+- To save as PDF, use the **PDF** button and choose *Save as PDF*.
 
 ## Shortcuts
 
@@ -293,7 +333,7 @@ A lightweight editor for **Markdown** and **JSON**, with a live preview.
 | --- | --- |
 | Save now | <kbd>Ctrl</kbd> + <kbd>S</kbd> |
 | Download file | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> |
-| Export PDF (Markdown) | <kbd>Ctrl</kbd> + <kbd>P</kbd> |
+| Save as PDF | <kbd>Ctrl</kbd> + <kbd>P</kbd> |
 | Code / Split / Preview | <kbd>Alt</kbd> + <kbd>1</kbd> / <kbd>2</kbd> / <kbd>3</kbd> |
 | Bold / Italic | <kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>I</kbd> |
 | Format JSON | <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> |
@@ -301,21 +341,21 @@ A lightweight editor for **Markdown** and **JSON**, with a live preview.
 
 ## Your files stay with you 🔒
 
-Snack has **no server, no account and no online database**. Everything is saved
-**locally, on your device**, and is never sent to the internet.
+Snack works without an account or a server. Nothing you write ever leaves your computer.
 
-- **In this browser** (default): files are kept in the browser itself, on this computer only.
-  If you clear this site's browsing data, they are erased.
-- **In a folder on your computer** (Chrome/Edge): with **⋯ → Open a folder on your computer**, Snack
-  reads and writes \`.md\` and \`.json\` files directly on disk.
+- **In the browser** (the default): everything is kept inside this browser.
+  If you clear your browser data, the files are deleted.
+- **In a folder on your computer** (Chrome and Edge): click **⋯ → Use a folder on your computer**.
+  You can create the **snack-editor-offline** folder or pick one you already have.
+  Snack shows the files in it and saves everything there. If something changes in the folder, it updates on its own.
 
-> Tip: use **⋯ → Download all (.zip)** now and then as a backup.
+> Tip: now and then, use **⋯ → Download all (.zip)** to keep a copy.
 
 ## To-do list
 
 - [x] Open Snack
 - [ ] Write the first note
-- [ ] Click a checkbox in the preview — it updates the text too
+- [ ] Click a checkbox in the preview. It updates the text too!
 
 \`\`\`js
 const snack = { kind: "cookie", crunchy: true };

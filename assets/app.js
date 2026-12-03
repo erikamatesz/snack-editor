@@ -6,7 +6,7 @@ const el = (tag, cls) => { const e = document.createElement(tag); if (cls) e.cla
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 const extOf = n => (n.lastIndexOf('.') > 0 ? n.slice(n.lastIndexOf('.') + 1).toLowerCase() : '');
-const kindOf = n => { const e = extOf(n); return (e === 'md' || e === 'markdown') ? 'md' : e === 'json' ? 'json' : null; };
+const kindOf = n => { const e = extOf(n); return (e === 'md' || e === 'markdown') ? 'md' : e === 'json' ? 'json' : e === 'txt' ? 'txt' : null; };
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('snack.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('snack.' + k, JSON.stringify(v)); } catch {} }
@@ -47,6 +47,7 @@ const ICON = {
   check: P('<path d="M5 12l5 5 9-10"/>'),
   auto: P('<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'),
   globe: P('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/>'),
+  txt: P('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 12h6M9 15h6M9 18h4"/>'),
   refresh: P('<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>'),
 };
 $$('[data-icon]').forEach(e => { e.insertAdjacentHTML('afterbegin', ICON[e.dataset.icon] || ''); });
@@ -132,7 +133,7 @@ class LocalBackend {
 }
 
 class FsBackend {
-  constructor(root) { this.kind = 'fs'; this.root = root; this.label = root.name; this.q = new Map(); }
+  constructor(root) { this.kind = 'fs'; this.root = root; this.label = root.name; this.q = new Map(); this.mod = new Map(); }
   dir(pid) { return pid === null ? this.root : S.nodes.get(pid).handle; }
   idFor(pid, name) { return (pid === null ? '' : pid + '/') + name; }
   async load() {
@@ -148,10 +149,10 @@ class FsBackend {
     await walk(this.root, null);
     S.nodes = map;
   }
-  async read(id) { return (await S.nodes.get(id).handle.getFile()).text(); }
+  async read(id) { const f = await S.nodes.get(id).handle.getFile(); this.mod.set(id, f.lastModified); return f.text(); }
   write(id, content) {
     const n = S.nodes.get(id);
-    const p = (this.q.get(id) || Promise.resolve()).then(async () => { const w = await n.handle.createWritable(); await w.write(content); await w.close(); });
+    const p = (this.q.get(id) || Promise.resolve()).then(async () => { const w = await n.handle.createWritable(); await w.write(content); await w.close(); this.mod.set(id, (await n.handle.getFile()).lastModified); });
     this.q.set(id, p.catch(() => {}));
     return p;
   }
@@ -254,7 +255,7 @@ function renderTree() {
       if (n.type === 'folder') row.setAttribute('aria-expanded', open);
       row.innerHTML = (n.type === 'folder'
         ? `<span class="caret ${open ? 'open' : ''}">${ICON.chev}</span><span class="t-folder">${open ? ICON.folderOpen : ICON.folder}</span>`
-        : `<span class="caret"></span>${kindOf(n.name) === 'json' ? '<span class="t-json">' + ICON.json + '</span>' : '<span class="t-md">' + ICON.md + '</span>'}`)
+        : `<span class="caret"></span>${{ json: '<span class="t-json">' + ICON.json + '</span>', txt: '<span class="t-txt">' + ICON.txt + '</span>' }[kindOf(n.name)] || '<span class="t-md">' + ICON.md + '</span>'}`)
         + `<span class="name"></span><button class="row-more" tabindex="-1" title="${t('actions')}" aria-label="${t('actions')}">${ICON.dots}</button>`;
       row.querySelector('.name').textContent = n.name;
       row.title = n.name;
@@ -296,13 +297,13 @@ function updateChrome() {
   document.body.classList.toggle('no-file', !n);
   document.body.dataset.kind = n ? S.kind : '';
   $('#curPath').textContent = n ? pathOf(n.id) : '';
-  $('#stMode').textContent = n ? (S.kind === 'md' ? 'Markdown' : 'JSON') : '';
+  $('#stMode').textContent = n ? t('kind.' + S.kind) : '';
   if (!n) { $('#stPos').textContent = ''; $('#stCount').textContent = ''; }
   $('#wsName').textContent = S.be.kind === 'fs' ? S.be.label : t('ws.browser');
   $('#wsIcon').innerHTML = S.be.kind === 'fs' ? ICON.drive : ICON.browser;
   $('#stStore').textContent = S.be.kind === 'fs' ? t('store.fs', { name: S.be.label }) : t(S.be.mem ? 'store.mem' : 'store.browser');
   $('#localWhere').textContent = S.be.kind === 'fs' ? t('where.fs', { name: S.be.label }) : t(S.be.mem ? 'where.mem' : 'where.browser');
-  document.title = n ? `${n.name} — Snack` : 'Snack';
+  document.title = n ? `${n.name} · Snack` : 'Snack';
 }
 
 function mdToHtml(src) {
@@ -318,11 +319,12 @@ function renderPreview() {
   if (!S.cur || S.view === 'code') return;
   const src = ed.value;
   if (S.kind === 'md') { prev.className = 'md'; prev.innerHTML = mdToHtml(src); }
+  else if (S.kind === 'txt') { prev.className = 'md txtview'; prev.textContent = src; }
   else { prev.className = 'jsonview'; renderJson(src); }
 }
 function describeJsonErr(e, src) {
   const m = e.message; const pos = /position (\d+)/.exec(m);
-  if (pos) { const p = +pos[1]; const b = src.slice(0, p); return `${m} — ${t('json.lineCol', { l: b.split('\n').length, c: p - b.lastIndexOf('\n') })}`; }
+  if (pos) { const p = +pos[1]; const b = src.slice(0, p); return `${m} (${t('json.lineCol', { l: b.split('\n').length, c: p - b.lastIndexOf('\n') })})`; }
   return m;
 }
 function renderJson(src) {
@@ -408,7 +410,7 @@ function updatePos() {
 function updateCounts() {
   if (!S.cur) return;
   const v = ed.value;
-  if (S.kind === 'md') {
+  if (S.kind !== 'json') {
     const w = (v.match(/\S+/g) || []).length;
     $('#stCount').textContent = t('count.md', { n: w, c: v.length });
   } else {
@@ -420,7 +422,7 @@ ed.addEventListener('input', onEdit);
 ['keyup', 'click', 'select'].forEach(ev => ed.addEventListener(ev, updatePos));
 ed.addEventListener('scroll', () => {
   gutter.scrollTop = ed.scrollTop;
-  if (S.view === 'split' && S.kind === 'md') {
+  if (S.view === 'split' && S.kind !== 'json') {
     const pp = $('#previewPane'); const r = ed.scrollTop / Math.max(1, ed.scrollHeight - ed.clientHeight);
     pp.scrollTop = r * (pp.scrollHeight - pp.clientHeight);
   }
@@ -480,7 +482,7 @@ async function newFile(pid = targetFolder(), type) {
   if (!r) return;
   LS.set('lastType', r.type);
   const name = r.value; const base = name.replace(/\.[^.]+$/, '');
-  const content = kindOf(name) === 'json' ? '{\n  \n}\n' : `# ${base}\n\n`;
+  const content = { json: '{\n  \n}\n', txt: '' }[kindOf(name)] ?? `# ${base}\n\n`;
   const id = await S.be.createFile(pid, name, content);
   if (pid) S.expanded.add(pid); saveExpanded();
   await openFile(id);
@@ -561,7 +563,7 @@ async function downloadNode(id = S.cur) {
   const n = S.nodes.get(id); if (!n) return;
   if (n.type === 'folder') return downloadZip(id);
   const content = id === S.cur ? ed.value : await S.be.read(id);
-  downloadBlob(new Blob([content], { type: kindOf(n.name) === 'json' ? 'application/json' : 'text/markdown' }), n.name);
+  downloadBlob(new Blob([content], { type: { json: 'application/json', txt: 'text/plain' }[kindOf(n.name)] || 'text/markdown' }), n.name);
 }
 async function downloadZip(rootId = null) {
   if (!window.JSZip) { toast(t('err.zipLib'), 'error'); return; }
@@ -601,16 +603,16 @@ h1,h2,h3,h4,h5,h6{break-after:avoid}
 .md table{display:table}
 .md a{color:inherit}`;
 async function exportPdf() {
-  if (S.kind !== 'md' || !S.cur) return;
+  if (S.kind === 'json' || !S.cur) return;
   await flush();
   const n = S.nodes.get(S.cur);
-  const title = n.name.replace(/\.(md|markdown)$/i, '');
+  const title = n.name.replace(/\.(md|markdown|txt)$/i, '');
   const f = el('iframe'); f.setAttribute('aria-hidden', 'true');
   f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
   document.body.append(f);
   const d = f.contentDocument;
   d.open();
-  d.write(`<!doctype html><html lang="${document.documentElement.lang}" data-theme="papel"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(new URL('assets/styles.css', document.baseURI).href)}"><style>${PRINT_CSS}</style></head><body class="print"><article class="md">${mdToHtml(ed.value)}</article></body></html>`);
+  d.write(`<!doctype html><html lang="${document.documentElement.lang}" data-theme="papel"><head><meta charset="utf-8"><title>${esc(title)}</title><link rel="stylesheet" href="${esc(new URL('assets/styles.css', document.baseURI).href)}"><style>${PRINT_CSS}</style></head><body class="print"><article class="${S.kind === 'txt' ? 'md txtview' : 'md'}">${S.kind === 'txt' ? esc(ed.value) : mdToHtml(ed.value)}</article></body></html>`);
   d.close();
   await Promise.race([
     Promise.all([
@@ -641,19 +643,105 @@ async function switchBackend(be) {
   await flush();
   S.be = be; S.cur = null; S.sel = null;
   await be.load();
+  be.kind === 'fs' ? startSync() : stopSync();
   updateChrome(); renderTree();
   const last = LS.get(lastKey(), null);
   if (last && S.nodes.has(last)) await openFile(last, true);
   else { const first = [...S.nodes.values()].find(n => n.type === 'file' && n.parent === null) || [...S.nodes.values()].find(n => n.type === 'file'); first ? await openFile(first.id, true) : showEmpty(); }
 }
-async function openDiskFolder() {
+/* ---------- computer folder + sync ---------- */
+const DEFAULT_FOLDER = 'snack-editor-offline';
+async function showFolderDlg() {
+  const d = $('#folderDlg');
+  $('#folderOpts').hidden = !supportsFS; $('#folderUnsupported').hidden = supportsFS;
+  let n = 0;
+  if (S.be.kind === 'local') n = [...S.nodes.values()].filter(x => x.type === 'file').length;
+  else { try { n = (await idbReq('nodes', 'readonly', s => s.getAll())).filter(x => x.type === 'file').length; } catch {} }
+  $('#folderCopyRow').hidden = !n;
+  $('#folderCopyLbl').textContent = t('folder.copy', { n });
+  $('#folderCopy').checked = true;
+  if (!d.open) d.showModal();
+}
+async function pickFolder(create) {
+  let h;
+  try { h = await window.showDirectoryPicker({ id: create ? 'snack-parent' : 'snack-folder', mode: 'readwrite', startIn: 'documents' }); }
+  catch (e) { if (e.name === 'AbortError') return; throw e; }
+  if (create && h.name !== DEFAULT_FOLDER) h = await h.getDirectoryHandle(DEFAULT_FOLDER, { create: true });
+  const copy = !$('#folderCopyRow').hidden && $('#folderCopy').checked;
+  $('#folderDlg').close();
+  await connectFolder(h, copy);
+}
+async function connectFolder(h, copy) {
+  const ok = !h.queryPermission || await h.queryPermission({ mode: 'readwrite' }) === 'granted' || await h.requestPermission({ mode: 'readwrite' }) === 'granted';
+  if (!ok) { toast(t('folder.permission'), 'error'); return; }
+  await flush();
+  if (copy) {
+    let list = [];
+    if (S.be.kind === 'local') list = [...S.nodes.values()];
+    else { try { list = await idbReq('nodes', 'readonly', s => s.getAll()); } catch {} }
+    const n = await copyNodesToFolder(list, h);
+    if (n) toast(t('folder.copied', { n }));
+  }
+  await switchBackend(new FsBackend(h));
+  kv.set('dirHandle', h).catch(() => {}); LS.set('mode', 'fs');
+  $('#fsBanner').hidden = true;
+  toast(t('fs.editing', { name: h.name }));
+}
+/* copia arquivos do navegador para a pasta, sem sobrescrever o que já existe */
+async function copyNodesToFolder(list, root) {
+  const byId = new Map(list.map(n => [n.id, n]));
+  const dirs = new Map([[null, root]]);
+  const dirOf = async pid => {
+    if (dirs.has(pid)) return dirs.get(pid);
+    const n = byId.get(pid); if (!n) return root;
+    const d = await (await dirOf(n.parent)).getDirectoryHandle(n.name, { create: true });
+    dirs.set(pid, d); return d;
+  };
+  let count = 0;
+  for (const n of list) {
+    if (n.type !== 'file') continue;
+    const d = await dirOf(n.parent);
+    try { await d.getFileHandle(n.name); continue; } catch {}
+    const fh = await d.getFileHandle(n.name, { create: true });
+    const w = await fh.createWritable(); await w.write(n.content || ''); await w.close();
+    count++;
+  }
+  return count;
+}
+/* sincroniza: relê a pasta a cada poucos segundos e quando a janela volta ao foco */
+let syncTimer = null;
+function startSync() { stopSync(); syncTimer = setInterval(() => { if (document.visibilityState === 'visible') syncFromDisk(); }, 3000); }
+function stopSync() { clearInterval(syncTimer); syncTimer = null; }
+addEventListener('focus', () => syncFromDisk());
+const treeSig = () => [...S.nodes.keys()].sort().join('\n');
+async function syncFromDisk(manual) {
+  if (S.be?.kind !== 'fs' || S.syncing) return;
+  S.syncing = true;
+  const be = S.be;
   try {
-    const h = await window.showDirectoryPicker({ mode: 'readwrite' });
-    await switchBackend(new FsBackend(h));
-    kv.set('dirHandle', h).catch(() => {}); LS.set('mode', 'fs');
-    $('#fsBanner').hidden = true;
-    toast(t('fs.editing', { name: h.name }));
-  } catch (e) { if (e.name !== 'AbortError') toast(t('err.openFolder', { msg: e.message }), 'error'); }
+    const before = treeSig();
+    await be.load();
+    if (S.be !== be) return;
+    let changed = treeSig() !== before;
+    if (S.cur && !S.nodes.has(S.cur)) {
+      clearTimeout(saveTimer); S.dirty = false; showEmpty(); toast(t('sync.removed')); changed = false;
+    } else if (S.cur && !S.dirty) {
+      const id = S.cur, f = await S.nodes.get(id).handle.getFile();
+      if (be.mod.get(id) !== f.lastModified) {
+        const text = await f.text(); be.mod.set(id, f.lastModified);
+        if (S.cur === id && !S.dirty && text !== ed.value) {
+          const a1 = ed.selectionStart, a2 = ed.selectionEnd, sc = ed.scrollTop;
+          ed.value = text; ed.setSelectionRange(Math.min(a1, text.length), Math.min(a2, text.length)); ed.scrollTop = sc;
+          renderPreview(); updateCounts(); updateGutter(); updatePos();
+        }
+      }
+    }
+    if (changed) renderTree();
+    if (manual) toast(t('sync.done'));
+  } catch (e) {
+    if (e.name === 'NotAllowedError' || e.name === 'NotFoundError') { stopSync(); toast(t('folder.lost'), 'error'); }
+    else if (manual) toast(e.message, 'error');
+  } finally { S.syncing = false; }
 }
 async function useLocal() { LS.set('mode', 'local'); await switchBackend(new LocalBackend()); checkSavedDir(); }
 async function checkSavedDir() {
@@ -683,9 +771,10 @@ function toast(msg, type) {
 const ctx = $('#ctx');
 function openMenu(items, x, y) {
   ctx.innerHTML = '';
-  items.forEach(it => {
-    if (it === '-') { ctx.append(el('div', 'sep')); return; }
-    if (it.header) { const h = el('div', 'menu-h'); h.textContent = it.header; ctx.append(h); return; }
+  const add = (it, box) => {
+    if (it === '-') { box.append(el('div', 'sep')); return; }
+    if (it.header) { const h = el('div', 'menu-h'); h.textContent = it.header; box.append(h); return; }
+    if (it.columns) { const g = el('div', 'menu-cols'); it.columns.forEach(col => { const c = el('div', 'menu-col'); col.forEach(x => add(x, c)); g.append(c); }); box.append(g); return; }
     const b = el('button', (it.danger ? 'danger' : '') + (it.checked ? ' checked' : '')); b.setAttribute('role', it.checked !== undefined ? 'menuitemradio' : 'menuitem');
     if (it.checked !== undefined) b.setAttribute('aria-checked', !!it.checked);
     const lead = it.swatch ? `<span class="swatch" style="background:${it.swatch[0]}"><i style="background:${it.swatch[1]}"></i><i style="background:${it.swatch[2]}"></i></span>` : (ICON[it.icon] || '<svg class="i"></svg>');
@@ -693,8 +782,9 @@ function openMenu(items, x, y) {
     b.querySelector('.m-label').textContent = it.label;
     if (it.disabled) b.disabled = true;
     b.onclick = () => { closeMenu(); guard(it.run); };
-    ctx.append(b);
-  });
+    box.append(b);
+  };
+  items.forEach(it => add(it, ctx));
   ctx.classList.toggle('menu-themes', !!items.themes);
   ctx.style.left = '0px'; ctx.style.top = '0px'; ctx.hidden = false;
   const r = ctx.getBoundingClientRect();
@@ -739,13 +829,11 @@ function moreMenu() {
     '-',
   ];
   if (S.be.kind === 'fs') {
-    items.push({ label: t('menu.reloadFolder'), icon: 'refresh', run: async () => { await flush(); await S.be.load(); if (S.cur && !S.nodes.has(S.cur)) showEmpty(); else if (S.cur) await openFile(S.cur, true); renderTree(); } });
-    items.push({ label: t('menu.openOther'), icon: 'drive', run: openDiskFolder });
+    items.push({ label: t('menu.syncNow'), icon: 'refresh', run: async () => { await flush(); await syncFromDisk(true); } });
+    items.push({ label: t('menu.changeFolder'), icon: 'drive', run: showFolderDlg });
     items.push({ label: t('menu.backBrowser'), icon: 'browser', run: useLocal });
   } else {
-    items.push(supportsFS
-      ? { label: t('menu.openDisk'), icon: 'drive', run: openDiskFolder }
-      : { label: t('menu.diskUnsupported'), icon: 'drive', disabled: true });
+    items.push({ label: t('menu.useFolder'), icon: 'drive', run: showFolderDlg });
   }
   return items;
 }
@@ -797,9 +885,13 @@ function showInfo() {
 $('#infoOk').onclick = () => $('#info').close();
 $('#info').addEventListener('close', () => LS.set('infoSeen', true));
 $('#localBadge').onclick = showInfo;
+$('#infoFolder').onclick = () => { $('#info').close(); guard(showFolderDlg); };
+$('#folderCancel').onclick = () => $('#folderDlg').close();
+$('#folderCreate').onclick = () => guard(() => pickFolder(true));
+$('#folderOpen').onclick = () => guard(() => pickFolder(false));
 
 /* ---------- view / theme / layout ---------- */
-const THEMES = [{"id": "biscoito", "name": "Biscoito", "dark": false, "sw": ["#fbfaf7", "#d4622a", "#22201c"]}, {"id": "papel", "name": "Papel", "dark": false, "sw": ["#ffffff", "#2563eb", "#1b1f24"]}, {"id": "menta", "name": "Menta", "dark": false, "sw": ["#f4faf6", "#11845b", "#15291e"]}, {"id": "lavanda", "name": "Lavanda", "dark": false, "sw": ["#f8f6fc", "#7048e8", "#221b33"]}, {"id": "areia", "name": "Areia", "dark": false, "sw": ["#fdf6e3", "#cb4b16", "#2f3a3e"]}, {"id": "chocolate", "name": "Chocolate", "dark": true, "sw": ["#151413", "#ec7a3f", "#ece8e1"]}, {"id": "grafite", "name": "Grafite", "dark": true, "sw": ["#17191c", "#5b9cff", "#e6e8eb"]}, {"id": "meia-noite", "name": "Meia-noite", "dark": true, "sw": ["#0d1424", "#38bdf8", "#e3e9f5"]}, {"id": "floresta", "name": "Floresta", "dark": true, "sw": ["#121a16", "#4fd18b", "#e2ede6"]}, {"id": "ameixa", "name": "Ameixa", "dark": true, "sw": ["#1a1422", "#c084fc", "#eee6f5"]}];
+const THEMES = [{"id": "biscoito", "dark": false, "sw": ["#fbfaf7", "#d4622a", "#22201c"]}, {"id": "papel", "dark": false, "sw": ["#ffffff", "#2563eb", "#1b1f24"]}, {"id": "menta", "dark": false, "sw": ["#f4faf6", "#11845b", "#15291e"]}, {"id": "lavanda", "dark": false, "sw": ["#f8f6fc", "#7048e8", "#221b33"]}, {"id": "areia", "dark": false, "sw": ["#f7f1e6", "#b8641f", "#3b3127"]}, {"id": "solarized-light", "dark": false, "sw": ["#fdf6e3", "#268bd2", "#073642"]}, {"id": "gruvbox-light", "dark": false, "sw": ["#fbf1c7", "#af3a03", "#3c3836"]}, {"id": "catppuccin-latte", "dark": false, "sw": ["#eff1f5", "#8839ef", "#4c4f69"]}, {"id": "chocolate", "dark": true, "sw": ["#151413", "#ec7a3f", "#ece8e1"]}, {"id": "grafite", "dark": true, "sw": ["#17191c", "#5b9cff", "#e6e8eb"]}, {"id": "meia-noite", "dark": true, "sw": ["#0d1424", "#38bdf8", "#e3e9f5"]}, {"id": "floresta", "dark": true, "sw": ["#121a16", "#4fd18b", "#e2ede6"]}, {"id": "ameixa", "dark": true, "sw": ["#1a1422", "#c084fc", "#eee6f5"]}, {"id": "solarized-dark", "dark": true, "sw": ["#002b36", "#268bd2", "#e3dcc8"]}, {"id": "dracula", "dark": true, "sw": ["#282a36", "#bd93f9", "#f8f8f2"]}, {"id": "nord", "dark": true, "sw": ["#2e3440", "#88c0d0", "#eceff4"]}, {"id": "gruvbox-dark", "dark": true, "sw": ["#282828", "#fe8019", "#ebdbb2"]}, {"id": "monokai", "dark": true, "sw": ["#272822", "#a6e22e", "#f8f8f2"]}, {"id": "one-dark", "dark": true, "sw": ["#282c34", "#61afef", "#dcdfe4"]}, {"id": "catppuccin-mocha", "dark": true, "sw": ["#1e1e2e", "#cba6f7", "#cdd6f4"]}, {"id": "tokyo-night", "dark": true, "sw": ["#1a1b26", "#7aa2f7", "#c0caf5"]}];
 function currentTheme() {
   let t = LS.get('theme', null);
   if (t === 'light') t = 'biscoito'; else if (t === 'dark') t = 'chocolate';
@@ -811,6 +903,16 @@ function applyTheme() {
   const name = t(cur ? 'theme.' + cur : 'theme.auto');
   $('#btnTheme').title = t('theme.label', { name });
   $('#btnTheme').setAttribute('aria-label', t('theme.choose', { name }));
+  updateFavicon();
+}
+function updateFavicon() {
+  const cs = getComputedStyle(document.documentElement);
+  const acc = cs.getPropertyValue('--accent').trim(), dot = cs.getPropertyValue('--surface').trim();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="${acc}" d="M12 2a10 10 0 1 0 10 10 3.5 3.5 0 0 1-4-4 3.5 3.5 0 0 1-4-4 2 2 0 0 1-2-2z"/><circle cx="8" cy="10" r="1.4" fill="${dot}"/><circle cx="12" cy="16" r="1.4" fill="${dot}"/><circle cx="16.5" cy="14" r="1.2" fill="${dot}"/></svg>`;
+  $('link[rel="icon"]').href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+  let m = $('meta[name="theme-color"]');
+  if (!m) { m = el('meta'); m.name = 'theme-color'; document.head.append(m); }
+  m.content = dot;
 }
 function setTheme(t) { LS.set('theme', t); applyTheme(); }
 function themeMenu() {
@@ -818,8 +920,10 @@ function themeMenu() {
   const item = x => ({ label: t('theme.' + x.id), swatch: x.sw, checked: cur === x.id, run: () => setTheme(x.id) });
   const items = [
     { label: t('theme.autoLong'), icon: 'auto', checked: cur === null, run: () => setTheme(null) },
-    { header: t('theme.light') }, ...THEMES.filter(x => !x.dark).map(item),
-    { header: t('theme.dark') }, ...THEMES.filter(x => x.dark).map(item),
+    { columns: [
+      [{ header: t('theme.light') }, ...THEMES.filter(x => !x.dark).map(item)],
+      [{ header: t('theme.dark') }, ...THEMES.filter(x => x.dark).map(item)],
+    ] },
   ];
   items.themes = true;
   return items;
@@ -860,7 +964,7 @@ main.style.setProperty('--split', S.split + '%');
 $('#btnSidebar').onclick = () => setSidebar(!document.body.classList.contains('side-open'));
 $('#backdrop').onclick = () => setSidebar(false);
 $('#btnLang').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); openMenu(langMenu(), r.right - 200, r.bottom + 4); };
-$('#btnTheme').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); openMenu(themeMenu(), r.right - 230, r.bottom + 4); };
+$('#btnTheme').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); openMenu(themeMenu(), r.right - 420, r.bottom + 4); };
 $$('#viewSeg button').forEach(b => b.onclick = () => setView(b.dataset.view));
 $('#btnWrap').onclick = () => { S.wrap = !S.wrap; LS.set('wrap', S.wrap); applyWrap(); };
 $('#btnFormat').onclick = () => reformatJson(2);
@@ -951,12 +1055,12 @@ divider.addEventListener('dblclick', () => { S.split = 50; main.style.setPropert
 document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
   if (e.key === 'Escape' && !ctx.hidden) { closeMenu(); return; }
-  if (dlg.open || $('#info').open) return;
+  if (dlg.open || $('#info').open || $('#folderDlg').open) return;
   if (mod && k === 's') {
     e.preventDefault();
     if (e.shiftKey) guard(() => downloadNode());
     else if (S.cur) { flush().then(() => toast(t(S.be.kind === 'fs' ? 'toast.savedDisk' : 'toast.saved'))); }
-  } else if (mod && k === 'p' && S.kind === 'md') { e.preventDefault(); guard(exportPdf); }
+  } else if (mod && k === 'p' && S.cur && S.kind !== 'json') { e.preventDefault(); guard(exportPdf); }
   else if (e.altKey && !mod && ['1', '2', '3'].includes(e.key) || e.altKey && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
     e.preventDefault(); setView(['code', 'split', 'preview'][+e.code.slice(-1) - 1]);
   } else if (e.altKey && !mod && e.code === 'KeyZ') { e.preventDefault(); $('#btnWrap').click(); }
