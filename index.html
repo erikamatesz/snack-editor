@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snack</title>
+<meta name="description" content="Editor de Markdown e JSON que salva tudo localmente, no seu dispositivo. Sem servidor, sem conta, sem banco de dados.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23d4622a' d='M12 2a10 10 0 1 0 10 10 3.5 3.5 0 0 1-4-4 3.5 3.5 0 0 1-4-4 2 2 0 0 1-2-2z'/%3E%3Ccircle cx='8' cy='10' r='1.4' fill='%23fff'/%3E%3Ccircle cx='12' cy='16' r='1.4' fill='%23fff'/%3E%3Ccircle cx='16.5' cy='14' r='1.2' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body class="no-file">
+<div id="app">
+  <header class="topbar">
+    <button class="icon-btn" id="btnSidebar" data-i18n-title="sidebar.toggle" data-i18n-aria="sidebar.toggle" data-icon="menu"></button>
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--accent)" d="M12 2a10 10 0 1 0 10 10 3.5 3.5 0 0 1-4-4 3.5 3.5 0 0 1-4-4 2 2 0 0 1-2-2z"/><circle cx="8" cy="10" r="1.4" fill="var(--surface)"/><circle cx="12" cy="16" r="1.4" fill="var(--surface)"/><circle cx="16.5" cy="14" r="1.2" fill="var(--surface)"/></svg><span>Snack</span></div>
+    <div class="filetitle"><span id="curPath"></span><span id="saveState"></span></div>
+    <div class="seg" id="viewSeg" role="group" data-i18n-aria="view.group">
+      <button data-view="code" data-i18n-title="view.code.title"><span data-icon="code"></span><span class="lbl" data-i18n="view.code"></span></button>
+      <button data-view="split" data-i18n-title="view.split.title"><span data-icon="split"></span><span class="lbl" data-i18n="view.split"></span></button>
+      <button data-view="preview" data-i18n-title="view.preview.title"><span data-icon="eye"></span><span class="lbl" data-i18n="view.preview"></span></button>
+    </div>
+    <div class="tools">
+      <button class="btn json-only" id="btnFormat" data-i18n-title="json.format.title"><span data-icon="format"></span><span class="lbl" data-i18n="json.format"></span></button>
+      <button class="btn json-only" id="btnMinify" data-i18n-title="json.minify.title"><span data-icon="minify"></span><span class="lbl" data-i18n="json.minify"></span></button>
+      <button class="btn md-only" id="btnPdf" data-i18n-title="pdf.title"><span data-icon="pdf"></span><span class="lbl">PDF</span></button>
+      <button class="btn" id="btnDownload" data-i18n-title="download.title"><span data-icon="download"></span><span class="lbl" data-i18n="download"></span></button>
+      <button class="icon-btn" id="btnWrap" data-i18n-title="wrap" data-i18n-aria="wrap" data-icon="wrap"></button>
+    </div>
+    <button class="btn lang-btn" id="btnLang" data-i18n-title="lang.title" data-i18n-aria="lang.title" aria-haspopup="menu"><span data-icon="globe"></span><span id="langLabel">PT</span></button>
+    <button class="icon-btn" id="btnTheme" aria-haspopup="menu" data-icon="palette"></button>
+  </header>
+
+  <div class="body">
+    <aside id="sidebar" data-i18n-aria="sidebar.label">
+      <div class="side-head">
+        <div class="ws"><span data-icon="drive" id="wsIcon"></span><span id="wsName"></span></div>
+        <button class="icon-btn" id="btnNewFile" data-i18n-title="newFile" data-i18n-aria="newFile" data-icon="filePlus"></button>
+        <button class="icon-btn" id="btnNewFolder" data-i18n-title="newFolder" data-i18n-aria="newFolder" data-icon="folderPlus"></button>
+        <button class="icon-btn" id="btnMore" data-i18n-title="more" data-i18n-aria="more" data-icon="dots"></button>
+      </div>
+      <button class="local-badge" id="localBadge" type="button" data-i18n-title="where">
+        <span data-icon="lock"></span>
+        <span class="lb-text"><b data-i18n="savedLocally"></b><span id="localWhere"></span></span>
+        <span data-icon="info" class="lb-info"></span>
+      </button>
+      <div id="fsBanner" class="banner" hidden></div>
+      <div id="tree" class="tree" role="tree" tabindex="-1"></div>
+    </aside>
+    <div id="backdrop"></div>
+    <main id="main">
+      <div id="empty">
+        <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--accent)" d="M12 2a10 10 0 1 0 10 10 3.5 3.5 0 0 1-4-4 3.5 3.5 0 0 1-4-4 2 2 0 0 1-2-2z"/><circle cx="8" cy="10" r="1.4" fill="var(--bg)"/><circle cx="12" cy="16" r="1.4" fill="var(--bg)"/><circle cx="16.5" cy="14" r="1.2" fill="var(--bg)"/></svg>
+        <div data-i18n="empty.none"></div>
+        <div class="muted small" data-i18n="empty.local"></div>
+        <div class="acts">
+          <button class="btn primary" id="emptyMd" data-i18n="empty.md"></button>
+          <button class="btn" id="emptyJson" data-i18n="empty.json"></button>
+          <button class="btn" id="emptyImport" data-i18n="import"></button>
+        </div>
+      </div>
+      <section id="editorPane"><div id="gutter" aria-hidden="true"></div><textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Editor"></textarea></section>
+      <div id="divider" role="separator" aria-orientation="vertical"></div>
+      <section id="previewPane"><div id="preview" class="md"></div></section>
+    </main>
+  </div>
+
+  <footer class="status">
+    <span id="stMode"></span><span id="stPos"></span><span id="stCount"></span><span class="grow"></span><span id="stStore"></span><span class="st-local"><span data-icon="lock"></span><span data-i18n="status.local"></span></span>
+  </footer>
+</div>
+
+<div id="ctx" class="menu" hidden role="menu"></div>
+<dialog id="dlg">
+  <h3 id="dlgTitle"></h3>
+  <p id="dlgMsg"></p>
+  <div class="dlg-row" id="dlgRow"><input id="dlgInput" autocomplete="off" spellcheck="false"><span id="dlgSuffix"></span></div>
+  <div class="dlg-row" id="dlgSelRow"><select id="dlgSelect"></select></div>
+  <div class="seg" id="dlgType"><button type="button" data-t="md">Markdown</button><button type="button" data-t="json">JSON</button></div>
+  <div id="dlgErr"></div>
+  <div class="dlg-actions"><button class="btn" id="dlgCancel" type="button" data-i18n="cancel"></button><button class="btn primary" id="dlgOk" type="button">OK</button></div>
+</dialog>
+<dialog id="info" aria-labelledby="infoTitle">
+  <div class="info-head"><span class="info-icon" data-icon="lock"></span><h3 id="infoTitle" data-i18n="info.title"></h3></div>
+  <p data-i18n-html="info.p1"></p>
+  <ul class="info-list">
+    <li><span data-icon="browser"></span><div data-i18n-html="info.browser"></div></li>
+    <li><span data-icon="drive"></span><div data-i18n-html="info.disk"></div></li>
+  </ul>
+  <p class="info-tip" data-i18n-html="info.tip"></p>
+  <div class="dlg-actions"><button class="btn primary" id="infoOk" type="button" data-i18n="info.ok"></button></div>
+</dialog>
+<div id="toast" aria-live="polite"></div>
+<input type="file" id="fileInput" multiple accept=".md,.markdown,.json,text/markdown,application/json" hidden>
+
+<script src="assets/vendor/marked.min.js"></script>
+<script src="assets/vendor/purify.min.js"></script>
+<script src="assets/vendor/highlight.min.js"></script>
+<script src="assets/vendor/jszip.min.js"></script>
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
